@@ -87,9 +87,10 @@ class Efficiency:
     # raw NCCL all-reduce of this size, so it also absorbs the other losses of tensor
     # parallelism (smaller matrix multiplies per GPU, imperfect overlap).
     tp_sync_nvlink_s: float = 145e-6
-    # ESTIMATE, not fitted (no multi-GPU PCIe benchmark found): twice the fitted NVLink
-    # cost, since PCIe Gen4 x16 moves 64 GB/s against NVLink's 600-900 GB/s.
-    tp_sync_pcie_s: float = 290e-6
+    # ESTIMATE, not fitted (no multi-GPU PCIe benchmark found): set equal to the fitted
+    # NVLink value. PCIe Gen4 x16 moves 64 GB/s against NVLink's 600-900 GB/s, so real
+    # splits over PCIe (A10, L4, L40S) are probably slower than estimated.
+    tp_sync_pcie_s: float = 145e-6
 
     def bandwidth_for(self, gpu: GPU) -> float:
         """Different memory technologies reach different shares of their datasheet peak,
