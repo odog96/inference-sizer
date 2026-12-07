@@ -157,7 +157,8 @@ def main(argv: Optional[List[str]] = None) -> int:
           f"{args.kv_cache} KV cache ({header['kv_cache_KB_per_token']} KB per token)")
     print(f"Workload: {wl.qps:g} requests/s, {wl.input_tokens} tokens in, "
           f"{wl.output_tokens} out; targets: time to first token "
-          f"{args.ttft_ms or 'none'} ms, time per output token {args.tpot_ms or 'none'} ms\n")
+          f"{f'{args.ttft_ms:g} ms' if args.ttft_ms else 'none'}, time per output token "
+          f"{f'{args.tpot_ms:g} ms' if args.tpot_ms else 'none'}\n")
     if ok:
         rows = []
         for r in ok:
