@@ -3,7 +3,7 @@
 Running log of what is built, what is verified, and what is next.
 
 ## Status
-First version complete (2026-12-07). 34 tests pass. Not yet pushed to GitHub (see "To publish").
+First version complete (2026-12-07). 34 tests pass. Published on GitHub (see "Published").
 
 ## Done
 - Package skeleton, pyproject, README.
@@ -34,11 +34,12 @@ First version complete (2026-12-07). 34 tests pass. Not yet pushed to GitHub (se
 - Prices are AWS on-demand list prices per GPU (8-GPU instance ÷ 8), page dates in docs/sources.md.
 - The TTFT queueing stretch is a simple single-queue estimate, uncalibrated.
 
-## To publish
-GitHub repo creation from the build session was refused (403). To push:
-1. Create an empty private repo `odog96/inference-sizer` on GitHub (no README).
-2. `git clone /mnt/project-files/inference-sizer.bundle inference-sizer && cd inference-sizer`
-3. `git remote set-url origin git@github.com:odog96/inference-sizer.git && git push -u origin main`
+## Published
+Pushed to https://github.com/odog96/inference-sizer (public, Oliver's choice) on 2026-12-07. Clone with:
+
+```
+git clone https://github.com/odog96/inference-sizer.git
+```
 
 ## Next (if continued)
 1. Measure vLLM serving latency on one H100 (or find a better published source) and fit the queueing and step-overhead terms to it.
