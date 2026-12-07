@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inference-sizer"
+version = "0.1.0"
+description = "Estimate GPU memory, throughput, latency, GPU count and cost per million tokens for LLM inference serving"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.30", "pandas"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+inference-sizer = "inference_sizer.cli:main"
+
+[tool.setuptools]
+packages = ["inference_sizer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
