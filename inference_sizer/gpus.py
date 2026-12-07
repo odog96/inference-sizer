@@ -37,6 +37,7 @@ class GPU:
     bf16_tflops: float           # SPEC, dense
     fp8_tflops: Optional[float]  # SPEC, dense; None = no FP8 tensor cores
     nvlink: bool                 # SPEC: NVLink between GPUs (else PCIe only)
+    memory_type: str             # SPEC: GDDR6, HBM2e, HBM3 or HBM3e
     price_per_hour: float        # PRICE, US$ per GPU-hour
     spec_source: str
     price_source: str
@@ -66,7 +67,7 @@ _HOLORI = "https://calculator.holori.com/aws/ec2/"
 GPUS: Dict[str, GPU] = {
     "A10": GPU(
         name="A10", memory_gib=24, memory_bandwidth_gbs=600, bf16_tflops=125,
-        fp8_tflops=None, nvlink=False,
+        fp8_tflops=None, nvlink=False, memory_type="GDDR6",
         price_per_hour=16.288 / 8,
         spec_source="https://www.nvidia.com/en-zz/data-center/products/a10-gpu/ "
                     "(24 GB GDDR6, 600 GB/s, BF16 125 TFLOPS dense / 250 sparse, PCIe Gen4)",
@@ -76,7 +77,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "L4": GPU(
         name="L4", memory_gib=24, memory_bandwidth_gbs=300, bf16_tflops=121,
-        fp8_tflops=242.5, nvlink=False,
+        fp8_tflops=242.5, nvlink=False, memory_type="GDDR6",
         price_per_hour=13.3504 / 8,
         spec_source="https://www.nvidia.com/en-us/data-center/l4/ (24 GB, 300 GB/s, "
                     "BF16 242 and FP8 485 TFLOPS listed with sparsity; page says dense is half)",
@@ -84,7 +85,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "L40S": GPU(
         name="L40S", memory_gib=48, memory_bandwidth_gbs=864, bf16_tflops=362.05,
-        fp8_tflops=733, nvlink=False,
+        fp8_tflops=733, nvlink=False, memory_type="GDDR6",
         price_per_hour=30.1312 / 8,
         spec_source="https://www.nvidia.com/en-eu/data-center/l40s.md (48 GB GDDR6, 864 GB/s, "
                     "BF16 362.05 / 733 sparse, FP8 733 / 1,466 sparse, PCIe Gen4, no NVLink)",
@@ -92,7 +93,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "A100-40GB": GPU(
         name="A100-40GB", memory_gib=40, memory_bandwidth_gbs=1555, bf16_tflops=312,
-        fp8_tflops=None, nvlink=True,
+        fp8_tflops=None, nvlink=True, memory_type="HBM2e",
         price_per_hour=21.9576 / 8,
         spec_source="https://images.nvidia.com/data-center/a100/a100-datasheet.pdf "
                     "(A100 40GB SXM: 1,555 GB/s; BF16 312 dense / 624 sparse). "
@@ -101,7 +102,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "A100-80GB": GPU(
         name="A100-80GB", memory_gib=80, memory_bandwidth_gbs=2039, bf16_tflops=312,
-        fp8_tflops=None, nvlink=True,
+        fp8_tflops=None, nvlink=True, memory_type="HBM2e",
         price_per_hour=27.447 / 8,
         spec_source="https://www.nvidia.com/en-gb/data-center/a100.md (80GB HBM2e SXM, "
                     "2,039 GB/s, BF16 624 TFLOPS with sparsity -> 312 dense, NVLink 600 GB/s)",
@@ -109,7 +110,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "H100": GPU(
         name="H100", memory_gib=80, memory_bandwidth_gbs=3350, bf16_tflops=989.5,
-        fp8_tflops=1979, nvlink=True,
+        fp8_tflops=1979, nvlink=True, memory_type="HBM3",
         price_per_hour=55.04 / 8,
         spec_source="https://www.nvidia.com/en-us/data-center/h100/ (H100 SXM: 80 GB, 3.35 TB/s, "
                     "BF16 1,979 and FP8 3,958 TFLOPS with sparsity, NVLink 900 GB/s). Not "
@@ -118,7 +119,7 @@ GPUS: Dict[str, GPU] = {
     ),
     "H200": GPU(
         name="H200", memory_gib=141, memory_bandwidth_gbs=4800, bf16_tflops=989.5,
-        fp8_tflops=1979, nvlink=True,
+        fp8_tflops=1979, nvlink=True, memory_type="HBM3e",
         price_per_hour=63.296 / 8,
         spec_source="https://www.nvidia.com/en-us/data-center/h200.md (H200 SXM: 141 GB, 4.8 TB/s, "
                     "BF16 1,979 and FP8 3,958 TFLOPS with sparsity, NVLink 900 GB/s)",

@@ -72,15 +72,30 @@ class EngineConfig:
 class Efficiency:
     """How close real kernels get to datasheet peaks, plus fixed per-step costs.
 
-    Defaults are the values fitted in calibration.py against the published benchmarks
-    listed there (see docs/calibration.md). Before fitting, the literature starting
-    point was bandwidth 0.60 [MBU] and compute 0.50.
+    Defaults are the values fitted on 2026-12-07 by calibration.py against the published
+    benchmarks listed there (see docs/calibration.md); tests/test_calibration.py checks
+    that refitting still gives them. Starting point before fitting: bandwidth 0.60 for
+    every memory type [MBU], compute 0.50, step cost 2 ms, all-reduce 10 us.
     """
-    bandwidth: float = 0.80        # fraction of peak memory bandwidth reached
-    compute: float = 0.55          # fraction of peak dense tensor FLOPS reached
-    step_overhead_s: float = 0.003  # fixed cost per engine step (scheduling, launches, sampling)
-    tp_sync_nvlink_s: float = 15e-6  # time of one all-reduce over NVLink
-    tp_sync_pcie_s: float = 40e-6    # ESTIMATE (no PCIe multi-GPU benchmark in the fit)
+    bandwidth: float = 0.55        # share of peak memory bandwidth reached (HBM3/HBM3e: H100, H200)
+    bandwidth_hbm2e: float = 0.775  # same, HBM2e (A100)
+    bandwidth_gddr6: float = 0.875  # same, GDDR6 (A10, L4, L40S); fitted on L40S only
+    compute: float = 0.375         # share of peak dense tensor FLOPS reached
+    step_overhead_s: float = 0.002  # fixed cost per engine step (scheduling, launches, sampling)
+    # Cost of splitting the model over NVLink GPUs, expressed as the time of each of the
+    # two all-reduces per layer per step. The fitted value (145 us) is several times a
+    # raw NCCL all-reduce of this size, so it also absorbs the other losses of tensor
+    # parallelism (smaller matrix multiplies per GPU, imperfect overlap).
+    tp_sync_nvlink_s: float = 145e-6
+    # ESTIMATE, not fitted (no multi-GPU PCIe benchmark found): twice the fitted NVLink
+    # cost, since PCIe Gen4 x16 moves 64 GB/s against NVLink's 600-900 GB/s.
+    tp_sync_pcie_s: float = 290e-6
+
+    def bandwidth_for(self, gpu: GPU) -> float:
+        """Different memory technologies reach different shares of their datasheet peak,
+        so the share is fitted per memory type."""
+        return {"HBM2e": self.bandwidth_hbm2e, "GDDR6": self.bandwidth_gddr6}.get(
+            gpu.memory_type, self.bandwidth)
 
 
 # ---------------------------------------------------------------------------------
@@ -231,7 +246,7 @@ def step_time(model: ModelSpec, gpu: GPU, fmt: WeightFormat, kv_dtype: str, tp: 
     decoding sequence [MBU, Pope]."""
     bytes_read = (weight_bytes_read(model, fmt, decode_tokens + prefill_tokens)
                   + decode_tokens * decode_context * kv_bytes_per_token(model, kv_dtype))
-    t_mem = bytes_read / (tp * gpu.bandwidth_bytes_per_s * eff.bandwidth)
+    t_mem = bytes_read / (tp * gpu.bandwidth_bytes_per_s * eff.bandwidth_for(gpu))
     flops = step_flops(model, decode_tokens, decode_context, prefill_tokens, prefill_context)
     t_cmp = flops / (tp * gpu.flops_per_s(fmt.fp8_compute) * eff.compute)
     t_sync = 0.0

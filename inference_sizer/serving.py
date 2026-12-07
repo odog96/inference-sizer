@@ -118,15 +118,25 @@ def replica_capacity(model, gpu, fmt, kv_dtype, tp, wl: Workload,
     if not plan.fits or plan.kv_tokens < wl.input_tokens + wl.output_tokens:
         return None
     b_max = max_concurrency_by_memory(plan, wl, engine)
-    best = None
-    for b in range(1, b_max + 1):
-        op = operating_point(model, gpu, fmt, kv_dtype, tp, wl, b, plan, engine, eff)
-        if not _feasible(op, wl, ignore_slo):
-            # Latency and load only grow with concurrency, so stop at the first miss.
-            break
-        if best is None or op.requests_per_s > best.requests_per_s:
-            best = op
-    return best
+    if b_max < 1:
+        return None
+
+    def op_at(b):
+        return operating_point(model, gpu, fmt, kv_dtype, tp, wl, b, plan, engine, eff)
+
+    # Latency, memory use and prefill load all rise with concurrency, so the feasible
+    # concurrencies are 1..b* and binary search finds b*. Throughput rises with
+    # concurrency, so b* is also the highest-throughput point.
+    if not _feasible(op_at(1), wl, ignore_slo):
+        return None
+    lo, hi = 1, b_max
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if _feasible(op_at(mid), wl, ignore_slo):
+            lo = mid
+        else:
+            hi = mid - 1
+    return op_at(lo)
 
 
 def operating_point_at_load(model, gpu, fmt, kv_dtype, tp, wl: Workload, qps_per_replica: float,
@@ -139,11 +149,20 @@ def operating_point_at_load(model, gpu, fmt, kv_dtype, tp, wl: Workload, qps_per
     if not plan.fits:
         return None
     b_max = max(1, max_concurrency_by_memory(plan, wl, engine))
-    for b in range(1, b_max + 1):
-        op = operating_point(model, gpu, fmt, kv_dtype, tp, wl, b, plan, engine, eff)
-        if op.requests_per_s >= qps_per_replica:
-            return op
-    return None
+
+    def op_at(b):
+        return operating_point(model, gpu, fmt, kv_dtype, tp, wl, b, plan, engine, eff)
+
+    if op_at(b_max).requests_per_s < qps_per_replica:
+        return None
+    lo, hi = 1, b_max          # throughput rises with concurrency: binary search
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if op_at(mid).requests_per_s >= qps_per_replica:
+            hi = mid
+        else:
+            lo = mid + 1
+    return op_at(lo)
 
 
 @dataclass
